@@ -6,7 +6,7 @@ Le code applicatif se trouve dans ce dossier `server-trust`.
 
 ---
 
-## 1. Préparer le dépôt GitHub
+## 1. Préparer le dépôt GitHub (obligatoire)
 
 1. Pousser ce dossier sur GitHub (si ce n’est pas déjà fait) :
 
@@ -34,7 +34,7 @@ Le code applicatif se trouve dans ce dossier `server-trust`.
 
 ---
 
-## 2. Créer le service sur Render
+## 2. Créer le service sur Render (Web Service)
 
 1. Aller sur le tableau de bord Render et cliquer sur **New > Web Service**.
 2. Choisir **From GitHub** et sélectionner le dépôt qui contient `server-trust`.
@@ -46,7 +46,7 @@ Le code applicatif se trouve dans ce dossier `server-trust`.
 
 ---
 
-## 3. Configuration Render
+## 3. Configuration Render (build, start, plan)
 
 Dans l’écran de configuration du Web Service :
 
@@ -64,9 +64,13 @@ Dans l’écran de configuration du Web Service :
   ```
 
 - **Region** : de préférence une région proche de tes utilisateurs.
-- **Instance Type / Plan** : choisir un plan qui supporte Puppeteer/Chromium (éviter les plans trop limités en RAM si tu vois des erreurs).
+- **Instance Type / Plan** :
+  - commence avec un plan “Starter” ou équivalent,
+  - si tu vois des erreurs mémoire ou des crashs liés à Chromium, passe à un plan avec plus de RAM.
 
-### Variables d’environnement (optionnel mais recommandé)
+### Variables d’environnement (fortement recommandé)
+
+Dans l’onglet **Environment** du service :
 
 - `NODE_ENV=production`  
   Force l’utilisation de `@sparticuz/chromium` (déjà géré dans le code).
@@ -75,7 +79,29 @@ Render définit aussi automatiquement une variable `RENDER`, qui est prise en co
 
 ---
 
-## 4. Ports et santé du service
+## 4. Exemple de configuration `render.yaml` (optionnel)
+
+Tu peux versionner la configuration Render directement dans ton dépôt avec un fichier `render.yaml` à la racine du repo (par ex. dans `sylae/` si `server-trust` est un sous-dossier) :
+
+```yaml
+services:
+  - type: web
+    name: asp-login-simulator
+    env: node
+    rootDir: authkey.asp-public.fr/server-trust
+    buildCommand: npm install
+    startCommand: npm start
+    plan: starter
+    envVars:
+      - key: NODE_ENV
+        value: production
+```
+
+Ensuite, dans Render, choisis “Use existing render.yaml” lors de la création du service.
+
+---
+
+## 5. Ports et santé du service
 
 - Le serveur écoute sur le port défini par `PORT` (fournie par Render) ou `3000` par défaut.
 - Render détecte automatiquement le port en lisant `PORT`.
@@ -85,9 +111,11 @@ Endpoints disponibles une fois le service déployé :
 - `GET /api/health` : healthcheck (Render peut l’utiliser comme endpoint de santé).
 - `POST /api/login` : endpoint principal.
 
+Dans Render, tu peux éventuellement configurer `GET /api/health` comme endpoint de santé (Health Check) dans les paramètres avancés du service.
+
 ---
 
-## 5. Tester après déploiement
+## 6. Tester après déploiement
 
 Une fois le déploiement terminé, Render fournit une URL du type :
 
@@ -107,15 +135,19 @@ curl -X POST https://ton-service.onrender.com/api/login \
 
 ---
 
-## 6. Débogage sur Render
+## 7. Débogage sur Render (cas fréquents)
 
 En cas d’erreur :
 
 - Vérifier les **Logs** Render (onglet “Logs” du service).
 - Chercher des erreurs liées à :
-  - Puppeteer / Chromium
-  - Mémoire insuffisante
-  - Timeouts réseau vers `sylae.asp.gouv.fr`
+  - Puppeteer / Chromium (erreurs de lancement du navigateur, binaire introuvable, etc.),
+  - Mémoire insuffisante (processus tué, OOM),
+  - Timeouts réseau vers `sylae.asp.gouv.fr`.
 
-Si nécessaire, augmenter le plan Render ou le timeout côté application.
+Pistes de résolution :
+
+- Augmenter le plan Render (plus de RAM/CPU).
+- Vérifier que `NODE_ENV=production` est bien défini.
+- Réduire la charge (moins de requêtes concurrentes) ou ajouter un mécanisme de file d’attente côté client.
 
