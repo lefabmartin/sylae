@@ -56,6 +56,18 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
+// Route racine pour éviter un 404 sur "/"
+app.get("/", (req, res) => {
+  res.json({
+    name: "ASP Login Simulator",
+    status: "ok",
+    endpoints: {
+      health: "/api/health",
+      login: "/api/login",
+    },
+  });
+});
+
 // Health check endpoint
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
